@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registro de Vendas</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14; --surface: #161a22; --surface2: #1e2430;
+    --border: #2a3142; --accent: #00e5a0; --accent2: #0088ff;
+    --text: #e8edf5; --muted: #6b7a99; --danger: #ff4d6d; --warning: #ffb347;
+    --purple: #a78bfa;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Mono', monospace; min-height: 100vh; padding: 40px 20px; }
+  body::before {
+    content: ''; position: fixed; top: -50%; left: -50%; width: 200%; height: 200%;
+    background: radial-gradient(ellipse at 70% 20%, rgba(0,229,160,0.04) 0%, transparent 50%),
+                radial-gradient(ellipse at 20% 80%, rgba(0,136,255,0.04) 0%, transparent 50%);
+    pointer-events: none; z-index: 0;
+  }
+  .container { max-width: 980px; margin: 0 auto; position: relative; z-index: 1; }
+
+  header { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 32px; padding-bottom: 24px; border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 16px; }
+  .brand-label { font-size: 11px; letter-spacing: 0.2em; color: var(--accent); text-transform: uppercase; margin-bottom: 6px; font-family: 'Syne', sans-serif; }
+  .brand-title { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; line-height: 1; }
+  .brand-title span { color: var(--accent); }
+  .stats { display: flex; gap: 24px; text-align: right; flex-wrap: wrap; }
+  .stat-item { }
+  .stat-value { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; color: var(--accent); }
+  .stat-value.purple { color: var(--purple); }
+  .stat-label { font-size: 10px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; }
+
+  /* ANO TABS */
+  .ano-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+  .ano-tab { padding: 6px 18px; border-radius: 6px; font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700; cursor: pointer; border: 1px solid var(--border); background: transparent; color: var(--muted); transition: all 0.18s; }
+  .ano-tab:hover { color: var(--text); border-color: var(--muted); }
+  .ano-tab.active { background: var(--surface2); color: var(--text); border-color: var(--accent2); }
+
+  /* MES TABS */
+  .mes-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 28px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+  .mes-tab { padding: 7px 14px; border-radius: 7px; font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; cursor: pointer; border: 1px solid transparent; background: transparent; color: var(--muted); transition: all 0.18s; }
+  .mes-tab:hover { color: var(--text); background: var(--surface2); }
+  .mes-tab.active { background: var(--accent); color: #000; border-color: var(--accent); }
+  .mes-tab.tem-dados { border-color: rgba(0,229,160,0.3); color: var(--accent); }
+  .mes-tab.tem-dados.active { background: var(--accent); color: #000; }
+
+  /* STATUS */
+  .status-banner { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; font-size: 13px; border: 1px solid; transition: all 0.3s; }
+  .status-banner.success { background: rgba(0,229,160,0.1); border-color: rgba(0,229,160,0.3); color: var(--accent); }
+  .status-banner.info { background: rgba(0,136,255,0.1); border-color: rgba(0,136,255,0.3); color: #7dc4ff; }
+  .status-banner.warning { background: rgba(255,179,71,0.1); border-color: rgba(255,179,71,0.3); color: var(--warning); }
+  .status-banner.error { background: rgba(255,77,109,0.1); border-color: rgba(255,77,109,0.3); color: #ff8fa3; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: currentColor; }
+  .status-banner.info .status-dot { animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+  /* FORM */
+  .form-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 28px; margin-bottom: 28px; position: relative; overflow: hidden; }
+  .form-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  .form-title { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+  .mes-badge { background: var(--accent); color: #000; padding: 3px 12px; border-radius: 20px; font-size: 11px; font-weight: 800; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  label { font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+  input, select { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 11px 14px; color: var(--text); font-family: 'DM Mono', monospace; font-size: 14px; outline: none; transition: border-color 0.2s, box-shadow 0.2s; width: 100%; }
+  input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,229,160,0.1); }
+  input::placeholder { color: var(--muted); opacity: 0.5; }
+  select option { background: var(--surface2); }
+
+  .form-actions { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+  .btn { padding: 11px 24px; border-radius: 8px; font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; cursor: pointer; border: none; transition: all 0.2s; }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { background: #00ffb3; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,229,160,0.3); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .btn-secondary { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-secondary:hover { color: var(--text); border-color: var(--muted); }
+  .btn-export { background: transparent; color: var(--accent2); border: 1px solid var(--accent2); }
+  .btn-export:hover { background: rgba(0,136,255,0.1); }
+
+  /* TABLE */
+  .table-section { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+  .table-header { display: flex; align-items: center; justify-content: space-between; padding: 18px 24px; border-bottom: 1px solid var(--border); gap: 12px; flex-wrap: wrap; }
+  .table-title { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); }
+  .table-controls { display: flex; gap: 10px; align-items: center; }
+  .search-box, .filter-mes { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 8px 14px; color: var(--text); font-family: 'DM Mono', monospace; font-size: 13px; outline: none; cursor: pointer; }
+  .search-box { width: 160px; }
+  .search-box:focus, .filter-mes:focus { border-color: var(--accent); }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead tr { background: var(--surface2); }
+  th { padding: 12px 16px; text-align: left; font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); font-weight: 500; white-space: nowrap; border-bottom: 1px solid var(--border); }
+  tbody tr { border-bottom: 1px solid rgba(42,49,66,0.5); transition: background 0.15s; }
+  tbody tr:hover { background: rgba(0,229,160,0.04); }
+  td { padding: 12px 16px; color: var(--text); white-space: nowrap; }
+  td.numero { color: var(--accent2); }
+  td.valor { color: var(--accent); font-weight: 500; }
+  td.data { color: var(--muted); }
+  td.mes-cell { font-size: 11px; color: var(--muted); }
+  td.sync-ok { color: var(--accent); }
+  td.sync-pending { color: var(--warning); }
+  .delete-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 15px; padding: 2px 6px; border-radius: 4px; transition: all 0.15s; }
+  .delete-btn:hover { color: var(--danger); background: rgba(255,77,109,0.1); }
+
+  .loading-overlay { display: none; position: fixed; inset: 0; background: rgba(13,15,20,0.85); z-index: 200; align-items: center; justify-content: center; flex-direction: column; gap: 16px; }
+  .loading-overlay.show { display: flex; }
+  .spinner-big { width: 44px; height: 44px; border: 3px solid rgba(0,229,160,0.2); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  .loading-text { font-family: 'Syne', sans-serif; font-size: 14px; color: var(--accent); letter-spacing: 0.1em; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; opacity: 0.3; }
+  .empty-text { font-size: 13px; }
+
+  .toast { position: fixed; bottom: 30px; right: 30px; background: var(--accent); color: #000; padding: 12px 20px; border-radius: 8px; font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; transform: translateY(80px); opacity: 0; transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1); z-index: 300; }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  @media (max-width: 640px) {
+    .form-grid { grid-template-columns: 1fr; }
+    header { flex-direction: column; align-items: flex-start; }
+    .stats { justify-content: flex-start; }
+    .mes-tab { font-size: 10px; padding: 6px 10px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner-big"></div>
+  <div class="loading-text">Carregando dados...</div>
+</div>
+
+<div class="container">
+  <header>
+    <div class="brand">
+      <div class="brand-label">Google Sheets Integrado</div>
+      <div class="brand-title">Registro de <span>Vendas</span></div>
+    </div>
+    <div class="stats">
+      <div class="stat-item">
+        <div class="stat-value" id="totalVendas">0</div>
+        <div class="stat-label">Vendas</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" id="totalValor">R$ 0</div>
+        <div class="stat-label">Total</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value purple" id="ticketMedio">R$ 0</div>
+        <div class="stat-label">Ticket Médio</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="status-banner info" id="statusBanner">
+    <div class="status-dot"></div>
+    <span id="statusText">Carregando dados do Google Sheets...</span>
+  </div>
+
+  <!-- ANO -->
+  <div class="ano-tabs" id="anoTabs"></div>
+
+  <!-- MÊS -->
+  <div class="mes-tabs" id="mesTabs"></div>
+
+  <!-- FORM -->
+  <div class="form-card">
+    <div class="form-title">
+      — Nova Venda em <span class="mes-badge" id="mesAtualBadge">Janeiro</span>
+    </div>
+    <div class="form-grid">
+      <div class="field">
+        <label>Número</label>
+        <input type="text" id="numero" placeholder="+55 (00) 00000-0000" maxlength="20">
+      </div>
+      <div class="field">
+        <label>Nome</label>
+        <input type="text" id="nome" placeholder="Nome do cliente">
+      </div>
+      <div class="field">
+        <label>Anúncio</label>
+        <input type="text" id="anuncio" placeholder="Nome do anúncio">
+      </div>
+      <div class="field">
+        <label>Valor da Venda (R$)</label>
+        <input type="text" id="valor" placeholder="0,00">
+      </div>
+      <div class="field">
+        <label>Data da Venda</label>
+        <input type="date" id="data">
+      </div>
+      <div class="field">
+        <label>Mês / Ano</label>
+        <select id="mesSelecionado"></select>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" id="btnAdicionar" onclick="adicionarVenda()">+ Adicionar Venda</button>
+      <button class="btn btn-secondary" onclick="limparForm()">Limpar</button>
+      <button class="btn btn-export" onclick="exportarCSV()">⬇ Exportar CSV</button>
+      <button class="btn btn-secondary" onclick="carregarDoSheets()">↻ Atualizar</button>
+    </div>
+  </div>
+
+  <!-- TABELA -->
+  <div class="table-section">
+    <div class="table-header">
+      <span class="table-title" id="tabelaTitulo">— Todos os Registros</span>
+      <div class="table-controls">
+        <select class="filter-mes" id="filtroMes" onchange="renderizar()">
+          <option value="">Todos</option>
+        </select>
+        <input class="search-box" type="text" placeholder="Buscar..." oninput="filtrarTabela(this.value)">
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>Número</th><th>Nome</th><th>Valor</th>
+            <th>Anúncio</th><th>Data</th><th>Mês</th><th>☁</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div id="emptyState" class="empty-state">
+        <div class="empty-icon">📋</div>
+        <div class="empty-text">Nenhuma venda registrada ainda.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// Meses de 2026 + Dezembro 2025
+const MESES_2026 = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho',
+                    'Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const MESES_2025 = ['Dezembro 2025'];
+const TODOS_MESES = [...MESES_2025, ...MESES_2026.map(m => m + ' 2026')];
+
+// Para o Apps Script, meses de 2026 ainda usam nome simples (sem ano)
+// e Dezembro 2025 usa 'Dezembro 2025'
+function nomePlanilha(mesLabel) {
+  if (mesLabel === 'Dezembro 2025') return 'Dezembro 2025';
+  return mesLabel.replace(' 2026',''); // Remove " 2026" para bater com aba existente
+}
+
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxaSb7QZvkEna_fSe5ApEVXeKYzgZAuGpuMRcDm3_QwoSGSIBJJx0-hil4jwyOqCPzl/exec';
+
+let vendas = [];
+let filtro = '';
+let anoAtivo = '2026';
+let mesAtivo = MESES_2026[new Date().getMonth()] + ' 2026';
+
+document.getElementById('data').valueAsDate = new Date();
+inicializarFiltros();
+carregarDoSheets();
+
+// ─── CARREGAR DO SHEETS ───
+async function carregarDoSheets() {
+  setStatus('info', 'Carregando dados do Google Sheets...');
+  document.getElementById('loadingOverlay').classList.add('show');
+  try {
+    const res = await fetch(SCRIPT_URL + '?t=' + Date.now());
+    const json = await res.json();
+    if (json.status === 'ok' && Array.isArray(json.vendas)) {
+      // Normaliza mes: adiciona " 2026" se não tiver ano
+      vendas = json.vendas.map(v => {
+        let mes = v.mes || '';
+        if (mes && !mes.includes('2025') && !mes.includes('2026')) mes = mes + ' 2026';
+        return {...v, mes};
+      });
+      atualizarTabs();
+      renderizar();
+      setStatus('success', `✓ ${vendas.length} registro(s) carregado(s)`);
+    } else {
+      setStatus('warning', '⚠ Não foi possível carregar os dados');
+    }
+  } catch(err) {
+    setStatus('error', '✗ Erro ao conectar com Google Sheets');
+  } finally {
+    document.getElementById('loadingOverlay').classList.remove('show');
+  }
+}
+
+// ─── ADICIONAR VENDA ───
+async function adicionarVenda() {
+  const numero = document.getElementById('numero').value.trim();
+  const nome = document.getElementById('nome').value.trim();
+  const valor = document.getElementById('valor').value.trim();
+  const data = document.getElementById('data').value;
+  const anuncio = document.getElementById('anuncio').value.trim();
+  const mesLabel = document.getElementById('mesSelecionado').value;
+
+  if (!numero || !nome || !valor || !data) {
+    mostrarToast('⚠ Preencha os campos obrigatórios!', 'error'); return;
+  }
+
+  const btn = document.getElementById('btnAdicionar');
+  btn.disabled = true; btn.textContent = 'Salvando...';
+
+  const venda = { numero, nome, valor, data, anuncio, mes: mesLabel, synced: false, id: Date.now() };
+
+  try {
+    const dataFmt = new Date(data + 'T12:00:00').toLocaleDateString('pt-BR');
+    await fetch(SCRIPT_URL, {
+      method: 'POST', mode: 'no-cors',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({...venda, mes: nomePlanilha(mesLabel), data: dataFmt})
+    });
+    venda.synced = true;
+    mostrarToast('✓ Venda salva no Google Sheets!');
+    setStatus('success', '✓ Venda salva — recarregando...');
+    limparForm();
+    setTimeout(() => carregarDoSheets(), 1500);
+  } catch(err) {
+    vendas.push(venda);
+    atualizarTabs(); renderizar(); limparForm();
+    mostrarToast('Salvo localmente (sem internet)', 'warning');
+  } finally {
+    btn.disabled = false; btn.textContent = '+ Adicionar Venda';
+  }
+}
+
+// ─── INICIALIZAR FILTROS ───
+function inicializarFiltros() {
+  // Ano tabs
+  const anoTabsEl = document.getElementById('anoTabs');
+  ['2025','2026'].forEach(ano => {
+    const tab = document.createElement('button');
+    tab.className = 'ano-tab' + (ano === anoAtivo ? ' active' : '');
+    tab.textContent = ano;
+    tab.dataset.ano = ano;
+    tab.onclick = () => { anoAtivo = ano; atualizarAnoTabs(); renderizarMesTabs(); renderizar(); };
+    anoTabsEl.appendChild(tab);
+  });
+
+  // Select mês formulário
+  const selectMes = document.getElementById('mesSelecionado');
+  TODOS_MESES.forEach(mes => {
+    const opt = document.createElement('option');
+    opt.value = mes; opt.textContent = mes;
+    const mesAtualLabel = MESES_2026[new Date().getMonth()] + ' 2026';
+    if (mes === mesAtualLabel) opt.selected = true;
+    selectMes.appendChild(opt);
+  });
+  selectMes.addEventListener('change', () => {
+    document.getElementById('mesAtualBadge').textContent = selectMes.value;
+  });
+
+  // Filtro tabela
+  const filtroMesEl = document.getElementById('filtroMes');
+  TODOS_MESES.forEach(mes => {
+    const opt = document.createElement('option');
+    opt.value = mes; opt.textContent = mes;
+    filtroMesEl.appendChild(opt);
+  });
+
+  renderizarMesTabs();
+  atualizarTabs();
+}
+
+function atualizarAnoTabs() {
+  document.querySelectorAll('.ano-tab').forEach(tab => {
+    tab.className = 'ano-tab' + (tab.dataset.ano === anoAtivo ? ' active' : '');
+  });
+}
+
+function renderizarMesTabs() {
+  const tabsEl = document.getElementById('mesTabs');
+  tabsEl.innerHTML = '';
+
+  const mesesDoAno = anoAtivo === '2025' ? MESES_2025 : MESES_2026.map(m => m + ' 2026');
+
+  // Tab Todos
+  const tabTodos = document.createElement('button');
+  tabTodos.className = 'mes-tab' + (mesAtivo === 'todos_' + anoAtivo ? ' active' : '');
+  tabTodos.textContent = 'Todos';
+  tabTodos.onclick = () => { mesAtivo = 'todos_' + anoAtivo; atualizarTabs(); renderizar(); };
+  tabsEl.appendChild(tabTodos);
+
+  mesesDoAno.forEach(mes => {
+    const tab = document.createElement('button');
+    tab.className = 'mes-tab';
+    // Label curto
+    const label = mes.replace(' 2025','').replace(' 2026','').substring(0,3);
+    tab.textContent = label;
+    tab.title = mes; tab.dataset.mes = mes;
+    tab.onclick = () => { mesAtivo = mes; atualizarTabs(); renderizar(); };
+    tabsEl.appendChild(tab);
+  });
+
+  atualizarTabs();
+}
+
+function atualizarTabs() {
+  const mesesComDados = [...new Set(vendas.map(v => v.mes).filter(Boolean))];
+  document.querySelectorAll('.mes-tab').forEach(tab => {
+    const mes = tab.dataset.mes || ('todos_' + anoAtivo);
+    tab.className = 'mes-tab';
+    if (mesesComDados.includes(mes)) tab.classList.add('tem-dados');
+    const isAtivo = mes === mesAtivo || (mes === ('todos_' + anoAtivo) && mesAtivo === ('todos_' + anoAtivo));
+    if (isAtivo) tab.classList.add('active');
+  });
+
+  if (mesAtivo && !mesAtivo.startsWith('todos_')) {
+    document.getElementById('mesAtualBadge').textContent = mesAtivo;
+    document.getElementById('mesSelecionado').value = mesAtivo;
+  }
+}
+
+// ─── MÁSCARAS ───
+document.getElementById('numero').addEventListener('input', function() {
+  let v = this.value.replace(/\D/g,'');
+  if (v.length <= 13) {
+    v = v.replace(/^(\d{2})(\d)/, '+$1 ($2');
+    v = v.replace(/(\(\d{2})(\d)/, '$1) $2');
+    v = v.replace(/(\d{5})(\d{1,4})$/, '$1-$2');
+  }
+  this.value = v;
+});
+
+document.getElementById('valor').addEventListener('input', function() {
+  let v = this.value.replace(/\D/g,'');
+  v = (parseInt(v||'0')/100).toFixed(2).replace('.',',');
+  this.value = v;
+});
+
+// ─── RENDERIZAR ───
+function filtrarTabela(val) { filtro = val.toLowerCase(); renderizar(); }
+
+function renderizar() {
+  const tbody = document.getElementById('tbody');
+  const empty = document.getElementById('emptyState');
+  const mesFiltroVal = document.getElementById('filtroMes').value;
+  const isTodos = mesAtivo.startsWith('todos_');
+  const anoFiltro = mesAtivo.startsWith('todos_') ? mesAtivo.replace('todos_','') : null;
+
+  let lista = vendas.filter(v => {
+    const matchMesAtivo = isTodos
+      ? (anoFiltro === '2025' ? (v.mes||'').includes('2025') : (v.mes||'').includes('2026'))
+      : v.mes === mesAtivo;
+    const matchFiltroMes = !mesFiltroVal || v.mes === mesFiltroVal;
+    const matchBusca = !filtro ||
+      (v.nome||'').toLowerCase().includes(filtro) ||
+      (v.numero||'').includes(filtro) ||
+      (v.anuncio||'').toLowerCase().includes(filtro);
+    return matchMesAtivo && matchFiltroMes && matchBusca;
+  });
+
+  const tituloMes = isTodos ? `— Todos de ${anoFiltro}` : `— Registros de ${mesAtivo}`;
+  document.getElementById('tabelaTitulo').textContent = tituloMes;
+
+  if (!lista.length) {
+    tbody.innerHTML = ''; empty.style.display = 'block';
+  } else {
+    empty.style.display = 'none';
+    tbody.innerHTML = lista.map((v, i) => {
+      const syncIcon = v.synced
+        ? '<td class="sync-ok">✓</td>'
+        : '<td class="sync-pending">⏳</td>';
+      return `<tr>
+        <td style="color:var(--muted)">${i+1}</td>
+        <td class="numero">${v.numero||''}</td>
+        <td>${v.nome||''}</td>
+        <td class="valor">R$ ${v.valor||''}</td>
+        <td>${v.anuncio||'-'}</td>
+        <td class="data">${formatarData(v.data)}</td>
+        <td class="mes-cell">${v.mes||'-'}</td>
+        ${syncIcon}
+        <td><button class="delete-btn" title="Remover">✕</button></td>
+      </tr>`;
+    }).join('');
+  }
+
+  // Stats do mês/ano selecionado
+  const listaStats = isTodos
+    ? vendas.filter(v => anoFiltro === '2025' ? (v.mes||'').includes('2025') : (v.mes||'').includes('2026'))
+    : vendas.filter(v => v.mes === mesAtivo);
+
+  const qtd = listaStats.length;
+  const total = listaStats.reduce((s,v) => {
+    const n = parseFloat((v.valor||'0').toString().replace('R$','').replace(',','.').trim()) || 0;
+    return s + n;
+  }, 0);
+  const ticket = qtd > 0 ? total / qtd : 0;
+
+  document.getElementById('totalVendas').textContent = qtd;
+  document.getElementById('totalValor').textContent = 'R$ ' + total.toLocaleString('pt-BR',{minimumFractionDigits:2});
+  document.getElementById('ticketMedio').textContent = 'R$ ' + ticket.toLocaleString('pt-BR',{minimumFractionDigits:2});
+}
+
+function limparForm() {
+  ['numero','nome','valor','anuncio'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('data').valueAsDate = new Date();
+}
+
+function exportarCSV() {
+  const mesFiltroVal = document.getElementById('filtroMes').value;
+  const lista = mesFiltroVal ? vendas.filter(v => v.mes === mesFiltroVal) : vendas;
+  if (!lista.length) { mostrarToast('Nenhum dado para exportar.'); return; }
+  const header = 'NUMERO,NOME,VALOR DA VENDA,DATA DA VENDA,ANUNCIO,MES\n';
+  const rows = lista.map(v =>
+    `"${v.numero||''}","${v.nome||''}","R$ ${v.valor||''}","${v.data||''}","${v.anuncio||''}","${v.mes||''}"`
+  ).join('\n');
+  const blob = new Blob(['\uFEFF'+header+rows], {type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `vendas${mesFiltroVal?'_'+mesFiltroVal:''}.csv`; a.click();
+  mostrarToast('✓ CSV exportado!');
+}
+
+
+function formatarData(d) {
+  if (!d) return '-';
+  // Already formatted dd/mm/yyyy
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(String(d))) return d;
+  // Format yyyy-mm-dd (from date input) — parse manually to avoid timezone issues
+  const m = String(d).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return m[3] + '/' + m[2] + '/' + m[1];
+  // Fallback
+  try {
+    const date = new Date(d);
+    if (!isNaN(date)) {
+      const dd = String(date.getUTCDate()).padStart(2,'0');
+      const mm = String(date.getUTCMonth()+1).padStart(2,'0');
+      const yyyy = date.getUTCFullYear();
+      return dd + '/' + mm + '/' + yyyy;
+    }
+  } catch(e) {}
+  return d;
+}
+
+function setStatus(type, msg) {
+  const b = document.getElementById('statusBanner');
+  b.className = 'status-banner ' + type;
+  document.getElementById('statusText').textContent = msg;
+}
+
+function mostrarToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = type==='error'?'var(--danger)':type==='warning'?'var(--warning)':'var(--accent)';
+  t.style.color = type==='error'?'#fff':'#000';
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2800);
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.tagName === 'INPUT') adicionarVenda();
+});
+</script>
+</body>
+</html>
